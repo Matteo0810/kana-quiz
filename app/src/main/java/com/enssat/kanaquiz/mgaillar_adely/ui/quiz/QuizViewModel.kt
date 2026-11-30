@@ -3,19 +3,21 @@ package com.enssat.kanaquiz.mgaillar_adely.ui.quiz
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.enssat.kanaquiz.mgaillar_adely.business.battle.BattleSession
 import com.enssat.kanaquiz.mgaillar_adely.business.quiz.*
 import com.enssat.kanaquiz.mgaillar_adely.data.*
 import com.enssat.kanaquiz.mgaillar_adely.tts.JapaneseSpeechService
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-enum class Page { HOME, LEARNING, SETUP, QUIZ, RESULT, PROGRESS }
+enum class Page { HOME, LEARNING, SETUP, QUIZ, RESULT, PROGRESS, BATTLE_SETUP, BATTLE, BATTLE_RESULT }
 
 data class QuizUiState(
     val page: Page = Page.HOME,
     val progressType: CharacterType = CharacterType.HIRAGANA,
     val params: QuizParams = QuizParams(CharacterType.HIRAGANA, QuestionType.CHARACTER_TO_ROMAJI),
     val session: QuizSession? = null,
+    val battle: BattleSession? = null,
     val loading: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
@@ -60,7 +62,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     fun back() {
         if (state.value.loading || state.value.saving) return
-        if (state.value.page == Page.QUIZ) {
+        if (state.value.page == Page.QUIZ || state.value.page == Page.BATTLE) {
             mutableState.update { it.copy(confirmExit = true) }
         } else navigate(Page.HOME)
     }
@@ -71,7 +73,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         speech.stop()
         startJob?.cancel()
         pendingResult = null
-        mutableState.update { it.copy(page = Page.HOME, session = null, confirmExit = false, error = null) }
+        mutableState.update { it.copy(page = Page.HOME, session = null, battle = null, confirmExit = false, error = null) }
     }
 
     fun setParams(params: QuizParams) {
@@ -82,10 +84,23 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun start() {
+        pendingResult = null
+        generate(state.value.params) { quiz ->
+            mutableState.update { it.copy(page = Page.QUIZ, session = QuizSession(quiz), loading = false) }
+            speakQuestion()
+        }
+    }
+
+    /** Battle local : pas de voix (deux joueurs en même temps) et aucun enregistrement. */
+    fun startBattle() {
+        generate(state.value.params.copy(ttsEnabled = false)) { quiz ->
+            mutableState.update { it.copy(page = Page.BATTLE, battle = BattleSession.start(quiz), loading = false) }
+        }
+    }
+
+    private fun generate(params: QuizParams, onReady: (Quiz) -> Unit) {
         if (state.value.loading || state.value.saving) return
         speech.stop()
-        val params = state.value.params
-        pendingResult = null
         mutableState.update { it.copy(loading = true, error = null, saved = false) }
         startJob = viewModelScope.launch {
             try {
@@ -95,13 +110,23 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                     }.also { generator = it }
                     source.generate(params)
                 }
-                mutableState.update { it.copy(page = Page.QUIZ, session = QuizSession(quiz), loading = false) }
-                speakQuestion()
+                onReady(quiz)
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) {
                 mutableState.update { it.copy(loading = false, error = "Impossible de préparer le quiz. Réessaie.") }
             }
         }
+    }
+
+    fun battleAnswer(player: Int, choice: Int) {
+        if (state.value.page != Page.BATTLE) return
+        mutableState.update { it.copy(battle = it.battle?.answer(player, choice)) }
+        if (state.value.battle?.complete == true) mutableState.update { it.copy(page = Page.BATTLE_RESULT) }
+    }
+
+    fun battleNext(player: Int) {
+        if (state.value.page != Page.BATTLE) return
+        mutableState.update { it.copy(battle = it.battle?.advance(player)) }
     }
 
     fun answer(choice: Int) {

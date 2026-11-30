@@ -12,11 +12,12 @@ import com.enssat.kanaquiz.mgaillar_adely.ui.components.*
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun QuizSetupScreen(state: QuizUiState, onParams: (QuizParams) -> Unit, onStart: () -> Unit) {
+fun QuizSetupScreen(state: QuizUiState, onParams: (QuizParams) -> Unit, onStart: () -> Unit, battle: Boolean = false) {
     val params = state.params
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Text("À toi de jouer", style = MaterialTheme.typography.headlineMedium)
-        Text("10 questions pour progresser à ton rythme.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (battle) "Battle" else "À toi de jouer", style = MaterialTheme.typography.headlineMedium)
+        Text(if (battle) "Posez le téléphone entre vous deux : mêmes 10 questions, le plus de bonnes réponses gagne."
+            else "10 questions pour progresser à ton rythme.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         SectionCard {
             Text("Caractères", style = MaterialTheme.typography.titleMedium)
             CharacterTypeSelector(params.characterType) { onParams(params.copy(characterType = it)) }
@@ -40,14 +41,14 @@ fun QuizSetupScreen(state: QuizUiState, onParams: (QuizParams) -> Unit, onStart:
             SettingSwitch("Aide", "Un indice par question. Score de progression pondéré à 80 %.", params.helpEnabled) {
                 onParams(params.copy(helpEnabled = it))
             }
-            SettingSwitch("Voix japonaise", "Lecture quand elle ne révèle pas la réponse. Nécessite une voix japonaise installée.", params.ttsEnabled) {
+            if (!battle) SettingSwitch("Voix japonaise", "Lecture quand elle ne révèle pas la réponse. Nécessite une voix japonaise installée.", params.ttsEnabled) {
                 onParams(params.copy(ttsEnabled = it))
             }
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onStart, enabled = !state.loading, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             if (state.loading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-            else Text("Commencer le quiz")
+            else Text(if (battle) "Commencer le battle" else "Commencer le quiz")
         }
     }
 }

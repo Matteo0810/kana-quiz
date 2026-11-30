@@ -14,7 +14,7 @@ import com.enssat.kanaquiz.mgaillar_adely.data.QuizResult
 import com.enssat.kanaquiz.mgaillar_adely.ui.components.*
 
 @Composable
-fun HomeScreen(results: List<QuizResult>, onQuiz: () -> Unit, onLearn: () -> Unit, onProgress: (CharacterType) -> Unit) {
+fun HomeScreen(results: List<QuizResult>, onQuiz: () -> Unit, onBattle: () -> Unit, onLearn: () -> Unit, onProgress: (CharacterType) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Text("Un peu de japonais,\nchaque jour.", style = MaterialTheme.typography.headlineLarge)
         Text("Apprends les caractères et mets tes connaissances à l’épreuve.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -32,6 +32,7 @@ fun HomeScreen(results: List<QuizResult>, onQuiz: () -> Unit, onLearn: () -> Uni
             TextButton({ onProgress(CharacterType.HIRAGANA) }) { Text("Voir la progression →") }
         }
         Button(onQuiz, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Lancer un quiz") }
+        OutlinedButton(onBattle, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Battle à deux joueurs") }
         OutlinedButton(onLearn, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Apprendre les caractères") }
     }
 }

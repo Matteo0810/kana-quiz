@@ -78,3 +78,19 @@ fun AnswerIndicators(session: QuizSession) {
         }
     }
 }
+
+@Composable
+fun AnswerButton(session: QuizSession, index: Int, onAnswer: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val selected = session.answers.getOrNull(session.index) == index
+    val correct = session.answered && index == session.question.correctIndex
+    val wrong = selected && !correct
+    val color = when { correct -> MaterialTheme.colorScheme.primaryContainer
+        wrong -> MaterialTheme.colorScheme.errorContainer
+        else -> MaterialTheme.colorScheme.surfaceContainer }
+    OutlinedButton(
+        onClick = { onAnswer(index) }, enabled = !session.answered,
+        modifier = modifier.heightIn(min = 56.dp),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = color,
+            disabledContainerColor = color, disabledContentColor = MaterialTheme.colorScheme.onSurface)
+    ) { Text(session.question.choices[index] + if (correct) "  ✓" else if (wrong) "  ×" else "", style = MaterialTheme.typography.titleMedium) }
+}

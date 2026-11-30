@@ -26,19 +26,8 @@ fun QuizScreen(state: QuizUiState, onAnswer: (Int) -> Unit, onNext: () -> Unit, 
             val speech = if (session.answered) question.speechAfterAnswer else question.speechBeforeAnswer
             if (speech != null) TextButton(onSpeak) { Text("Écouter") }
         }
-        question.choices.forEachIndexed { index, choice ->
-            val selected = session.answers.getOrNull(session.index) == index
-            val correct = session.answered && index == question.correctIndex
-            val wrong = selected && !correct
-            val color = when { correct -> MaterialTheme.colorScheme.primaryContainer
-                wrong -> MaterialTheme.colorScheme.errorContainer
-                else -> MaterialTheme.colorScheme.surfaceContainer }
-            OutlinedButton(
-                onClick = { onAnswer(index) }, enabled = !session.answered,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("answer-$index"),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = color,
-                    disabledContainerColor = color, disabledContentColor = MaterialTheme.colorScheme.onSurface)
-            ) { Text(choice + if (correct) "  ✓" else if (wrong) "  ×" else "", style = MaterialTheme.typography.titleMedium) }
+        question.choices.indices.forEach { index ->
+            AnswerButton(session, index, onAnswer, Modifier.fillMaxWidth().testTag("answer-$index"))
         }
         if (session.answered) {
             Text(if (session.answers[session.index] == question.correctIndex) "Bonne réponse !" else "Bonne réponse : ${question.choices[question.correctIndex]}", style = MaterialTheme.typography.titleMedium)

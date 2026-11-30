@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.enssat.kanaquiz.mgaillar_adely.ui.battle.*
 import com.enssat.kanaquiz.mgaillar_adely.ui.home.HomeScreen
 import com.enssat.kanaquiz.mgaillar_adely.ui.learning.LearningScreen
 import com.enssat.kanaquiz.mgaillar_adely.ui.progress.ProgressScreen
@@ -38,20 +39,23 @@ fun KanaQuizApp(model: QuizViewModel = viewModel()) {
             }
             Box(Modifier.weight(1f)) {
                 when (state.page) {
-                    Page.HOME -> HomeScreen(results, { model.navigate(Page.SETUP) }, { model.navigate(Page.LEARNING) }, model::showProgress)
+                    Page.HOME -> HomeScreen(results, { model.navigate(Page.SETUP) }, { model.navigate(Page.BATTLE_SETUP) }, { model.navigate(Page.LEARNING) }, model::showProgress)
                     Page.LEARNING -> LearningScreen()
                     Page.SETUP -> QuizSetupScreen(state, model::setParams, model::start)
                     Page.QUIZ -> QuizScreen(state, model::answer, model::next, model::replaySpeech)
                     Page.RESULT -> ResultScreen(state, results, model::start, { model.navigate(Page.HOME) }, { model.showProgress(state.params.characterType) })
                     Page.PROGRESS -> ProgressScreen(results, state.progressType)
+                    Page.BATTLE_SETUP -> QuizSetupScreen(state, model::setParams, model::startBattle, battle = true)
+                    Page.BATTLE -> state.battle?.let { BattleScreen(it, model::battleAnswer, model::battleNext) }
+                    Page.BATTLE_RESULT -> state.battle?.let { BattleResultScreen(it, state.loading, model::startBattle) { model.navigate(Page.HOME) } }
                 }
             }
         }
     }
     if (state.confirmExit) {
         AlertDialog(onDismissRequest = model::dismissExit,
-            title = { Text("Quitter ce quiz ?") },
-            text = { Text("Ce quiz ne sera pas enregistré dans ta progression.") },
+            title = { Text(if (state.page == Page.BATTLE) "Quitter ce battle ?" else "Quitter ce quiz ?") },
+            text = { Text(if (state.page == Page.BATTLE) "La partie en cours sera perdue." else "Ce quiz ne sera pas enregistré dans ta progression.") },
             confirmButton = { TextButton(model::abandon) { Text("Quitter le quiz") } },
             dismissButton = { TextButton(model::dismissExit) { Text("Continuer") } })
     }
