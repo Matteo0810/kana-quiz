@@ -14,6 +14,7 @@ import com.enssat.kanaquiz.mgaillar_adely.ui.home.HomeScreen
 import com.enssat.kanaquiz.mgaillar_adely.ui.learning.LearningScreen
 import com.enssat.kanaquiz.mgaillar_adely.ui.progress.ProgressScreen
 import com.enssat.kanaquiz.mgaillar_adely.ui.quiz.*
+import com.enssat.kanaquiz.mgaillar_adely.ui.remote.RemoteBattleScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,7 +40,7 @@ fun KanaQuizApp(model: QuizViewModel = viewModel()) {
             }
             Box(Modifier.weight(1f)) {
                 when (state.page) {
-                    Page.HOME -> HomeScreen(results, { model.navigate(Page.SETUP) }, { model.navigate(Page.BATTLE_SETUP) }, { model.navigate(Page.LEARNING) }, model::showProgress)
+                    Page.HOME -> HomeScreen(results, { model.navigate(Page.SETUP) }, { model.navigate(Page.BATTLE_SETUP) }, { model.navigate(Page.REMOTE) }, { model.navigate(Page.LEARNING) }, model::showProgress)
                     Page.LEARNING -> LearningScreen()
                     Page.SETUP -> QuizSetupScreen(state, model::setParams, model::start)
                     Page.QUIZ -> QuizScreen(state, model::answer, model::next, model::replaySpeech)
@@ -47,6 +48,7 @@ fun KanaQuizApp(model: QuizViewModel = viewModel()) {
                     Page.PROGRESS -> ProgressScreen(results, state.progressType)
                     Page.BATTLE_SETUP -> QuizSetupScreen(state, model::setParams, model::startBattle, battle = true)
                     Page.BATTLE -> state.battle?.let { BattleScreen(it, model::battleAnswer, model::battleNext) }
+                    Page.REMOTE -> RemoteBattleScreen(onExit = { model.navigate(Page.HOME) })
                     Page.BATTLE_RESULT -> state.battle?.let { BattleResultScreen(it, state.loading, model::startBattle) { model.navigate(Page.HOME) } }
                 }
             }

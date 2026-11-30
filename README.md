@@ -10,6 +10,8 @@ Projet réalisé à l'ENSSAT par Matteo Gaillard et Alan Dely.
 - Quiz de 10 questions à 4 choix, avec aide et voix en option
 - Grade calculé à partir des derniers résultats
 - Courbe de progression
+- Battle à deux sur le même téléphone (TP3)
+- Battle en ligne entre deux téléphones, compatible avec les autres groupes (TP3)
 
 ## Technique
 
@@ -17,8 +19,8 @@ Kotlin, Jetpack Compose, Room, Android TextToSpeech. Android 7.0 minimum.
 
 ```
 app/src/main/java/.../mgaillar_adely/
-├── business/   génération des quiz, calcul du grade
-├── data/       lecture des JSON, base Room
+├── business/   génération des quiz, calcul du grade, battle, protocole en ligne
+├── data/       lecture des JSON, base Room, client du serveur websocket
 ├── tts/        synthèse vocale
 └── ui/         écrans Compose
 ```
@@ -59,6 +61,56 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
 `SeedFakeResultsTest` ajoute des résultats factices en base et `CleanFakeResultsTest` les retire. Le détail est dans [TP2_IMPLEMENTATION.md](TP2_IMPLEMENTATION.md).
+
+## Battle en ligne
+
+Le mode suit le protocole commun de la promo : [WEBSOCKET_PROTOCOL_v3.md](../TP-prof/protocol/WEBSOCKET_PROTOCOL_v3.md) (dossier `TP-prof/protocol`, hors du dépôt).
+
+- L'hôte crée la room, génère les 10 questions de kanji, corrige les réponses et envoie les scores.
+- Le client rejoint la room, affiche les questions et envoie ses réponses.
+- Une question vaut 1 point par joueur, sans bonus de rapidité. Seule la première réponse compte.
+- Si l'adversaire quitte en cours de partie, l'autre gagne.
+- Les résultats ne sont pas enregistrés.
+
+### Configuration : fichier `.env`
+
+Les identifiants du serveur ne sont pas versionnés. Avant de compiler, créer un fichier `.env` à la racine du projet, à côté de `settings.gradle.kts` :
+
+```
+WS_URL=https://websockets-481512577946.europe-west9.run.app/
+WS_CLIENT_ID=<clientId>
+WS_CLIENT_SECRET=<clientSecret>
+WS_ROOM_NAME=kanaquiz
+WS_USER_NAME=<pseudo par défaut>
+```
+
+Gradle lit ce fichier et place les valeurs dans `BuildConfig`. Il faut recompiler après chaque modification. Sans `.env`, l'application compile, mais l'écran « Battle en ligne » affiche « Identifiants du serveur absents ».
+
+Le secret se retrouve dans l'APK : ne pas publier l'APK.
+
+### Tester à deux téléphones
+
+1. Chacun récupère le projet, crée le même `.env` et installe l'application sur son téléphone.
+2. Les deux téléphones doivent avoir accès à Internet.
+3. Sur les deux téléphones, ouvrir « Battle en ligne ». L'écran de menu apparaît une fois connecté au serveur.
+4. Téléphone A (hôte) : choisir le niveau et le type de question, puis « Créer et attendre un adversaire ».
+5. Téléphone B (client) : appuyer sur « Actualiser », puis sur le nom de la room.
+6. La partie démarre seule : `join`, `joinACK`, `ready`, `start_game`.
+7. Chacun répond. La correction s'affiche quand les deux ont répondu, puis la question suivante arrive 2,5 s plus tard.
+8. Après la 10e question, chaque téléphone affiche le gagnant et les scores.
+
+Si deux paires testent en même temps, chaque hôte doit donner un nom de room différent.
+
+Pour tester l'abandon : quitter l'écran sur un téléphone en cours de partie. L'autre affiche « L'adversaire a quitté la partie » et gagne.
+
+### En cas de problème
+
+| Message | Cause probable |
+| --- | --- |
+| « Connexion refusée (403) » | `WS_CLIENT_ID` ou `WS_CLIENT_SECRET` incorrect, ou compte pas encore activé par l'enseignant |
+| « Identifiants du serveur absents » | `.env` manquant ou vide, ou application pas recompilée |
+| « Connexion impossible » | pas d'accès Internet, ou serveur indisponible |
+| La room n'apparaît pas | elle contient déjà 2 joueurs, ou il faut appuyer sur « Actualiser » |
 
 ## Données
 

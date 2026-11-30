@@ -5,6 +5,15 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Identifiants du serveur websocket lus dans .env (non versionné). Valeurs vides si absent.
+val env: Map<String, String> = rootProject.file(".env").takeIf { it.exists() }?.readLines().orEmpty()
+    .map { it.trim() }
+    .filter { it.isNotEmpty() && !it.startsWith("#") && "=" in it }
+    .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+
+fun envString(key: String): String =
+    "\"" + env[key].orEmpty().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "com.enssat.kanaquiz.mgaillar_adely"
     compileSdk {
@@ -19,6 +28,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        listOf("WS_URL", "WS_CLIENT_ID", "WS_CLIENT_SECRET", "WS_ROOM_NAME", "WS_USER_NAME").forEach {
+            buildConfigField("String", it, envString(it))
+        }
     }
 
     buildTypes {
@@ -34,6 +47,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -49,6 +63,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.socket.io.client) {
+        exclude(group = "org.json", module = "json") // fourni par Android
+    }
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

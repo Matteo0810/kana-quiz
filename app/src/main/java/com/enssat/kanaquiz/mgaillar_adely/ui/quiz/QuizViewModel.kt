@@ -10,7 +10,7 @@ import com.enssat.kanaquiz.mgaillar_adely.tts.JapaneseSpeechService
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-enum class Page { HOME, LEARNING, SETUP, QUIZ, RESULT, PROGRESS, BATTLE_SETUP, BATTLE, BATTLE_RESULT }
+enum class Page { HOME, LEARNING, SETUP, QUIZ, RESULT, PROGRESS, BATTLE_SETUP, BATTLE, BATTLE_RESULT, REMOTE }
 
 data class QuizUiState(
     val page: Page = Page.HOME,
