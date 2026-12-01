@@ -98,21 +98,43 @@ private fun ColumnScope.RemoteGameContent(game: RemoteView, state: RemoteUiState
             OutlinedButton(onExit, Modifier.fillMaxWidth()) { Text("Quitter") }
         }
         RemotePhase.PLAYING -> RemoteQuestionPanel(game, onPick)
-        RemotePhase.FINISHED, RemotePhase.OPPONENT_LEFT -> {
+        RemotePhase.FINISHED, RemotePhase.OPPONENT_LEFT, RemotePhase.CONNECTION_LOST -> {
             Text(when (game.outcome) {
                 RemoteOutcome.WIN -> "Tu gagnes !"
                 RemoteOutcome.LOSE -> "Tu perds…"
                 RemoteOutcome.DRAW -> "Égalité !"
                 null -> "Partie annulée"
             }, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.testTag("remote-outcome"))
-            if (game.phase == RemotePhase.OPPONENT_LEFT) Text("L’adversaire a quitté la partie.")
+            when {
+                game.phase == RemotePhase.CONNECTION_LOST -> Text("Connexion au serveur perdue.")
+                game.opponentTimedOut -> Text("L’adversaire ne répond plus.")
+                game.phase == RemotePhase.OPPONENT_LEFT -> Text("L’adversaire a quitté la partie.")
+            }
             SectionCard {
                 ScoreRow("Toi", game.myScore, game.amount)
                 ScoreRow(game.opponent ?: "Adversaire", game.opponentScore, game.amount)
-                Text("Les battles ne comptent pas dans ta progression.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ResultRows(game)
+                Text(when {
+                    game.phase != RemotePhase.FINISHED -> "Partie interrompue : elle ne compte pas dans ta progression."
+                    state.resultSaved == true -> "Résultat enregistré dans ta progression."
+                    state.resultSaved == false -> "Enregistrement du résultat impossible."
+                    else -> "Enregistrement…"
+                }, color = if (state.resultSaved == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Button(onExit, Modifier.fillMaxWidth()) { Text("Revenir à l’accueil") }
         }
+    }
+}
+
+/** Pastilles juste/faux de chaque question, pour les deux joueurs. */
+@Composable
+private fun ResultRows(game: RemoteView) {
+    if (game.myResults.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Toi", style = MaterialTheme.typography.labelLarge)
+        AnswerIndicators(game.myResults, Modifier.testTag("remote-my-results"))
+        Text(game.opponent ?: "Adversaire", style = MaterialTheme.typography.labelLarge)
+        AnswerIndicators(game.opponentResults, Modifier.testTag("remote-opponent-results"))
     }
 }
 
@@ -130,6 +152,7 @@ private fun RemoteQuestionPanel(game: RemoteView, onPick: (String) -> Unit) {
         Text("Question ${game.questionNumber + 1} / ${game.amount}", style = MaterialTheme.typography.titleLarge)
         Text("Toi ${game.myScore} – ${game.opponentScore} ${game.opponent ?: "Adversaire"}")
     }
+    ResultRows(game)
     val question = game.question
     if (question == null) {
         Text("La partie commence…")

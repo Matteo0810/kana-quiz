@@ -54,10 +54,11 @@ class SeedFakeResultsTest {
         assertEquals(1, progress.validatedGrade)
         assertEquals(2, progress.nextGrade)
         assertEquals(1 + 2.0 / 3, progress.grade, 0.0001)
+        assertEquals(8.0, progress.note!!, 0.0001) // 8 et 10 avec aide (8)
 
         val history = GradeCalculator.history(fakes, CharacterType.KANJI)
-        compose.setContent { MaterialTheme { ProgressChart(history, 8) } }
+        compose.setContent { MaterialTheme { ProgressChart(history) } }
         compose.onNodeWithTag("progress-chart").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Progression : 5 points, grade final 1,67").assertExists()
+        compose.onNodeWithContentDescription("Progression : 5 quiz, grade 1, note 8,0 / 10").assertExists()
     }
 }

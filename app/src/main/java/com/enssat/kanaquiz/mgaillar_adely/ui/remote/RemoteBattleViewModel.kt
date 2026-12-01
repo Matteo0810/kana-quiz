@@ -1,12 +1,14 @@
 package com.enssat.kanaquiz.mgaillar_adely.ui.remote
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.enssat.kanaquiz.mgaillar_adely.BuildConfig
 import com.enssat.kanaquiz.mgaillar_adely.business.quiz.*
 import com.enssat.kanaquiz.mgaillar_adely.business.remote.*
 import com.enssat.kanaquiz.mgaillar_adely.data.KanaRepository
+import com.enssat.kanaquiz.mgaillar_adely.data.QuizResultRepository
 import com.enssat.kanaquiz.mgaillar_adely.data.remote.BattleServer
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -24,6 +26,8 @@ data class RemoteUiState(
     val grade: Int = 1,
     val room: String? = null,
     val game: RemoteView? = null,
+    /** null tant que rien n'est enregistré, puis vrai/faux selon le succès de l'enregistrement. */
+    val resultSaved: Boolean? = null,
 )
 
 class RemoteBattleViewModel(application: Application) : AndroidViewModel(application) {
@@ -34,14 +38,40 @@ class RemoteBattleViewModel(application: Application) : AndroidViewModel(applica
     private var generator: QuizGenerator? = null
     private var nextJob: Job? = null
     private var connectJob: Job? = null
+    private var watchdogJob: Job? = null
+    private var reconnectJob: Job? = null
+    private val watchdog = OpponentWatchdog()
+    private val results = QuizResultRepository.getInstance(application)
+    /** Partie dont le résultat a déjà été enregistré, pour ne l'enregistrer qu'une fois. */
+    private var savedGame: RemoteGame? = null
 
     init {
         // Les callbacks du socket arrivent sur un autre thread : on traite tout sur le thread principal.
         server.onMessage = { text -> viewModelScope.launch { receive(text) } }
         server.onConnectionLost = {
             viewModelScope.launch {
-                if (state.value.step == RemoteStep.IN_GAME && game?.view?.phase in listOf(RemotePhase.LOBBY, RemotePhase.PLAYING)) {
+                val current = game
+                if (state.value.step == RemoteStep.IN_GAME && current != null &&
+                    current.view.phase in listOf(RemotePhase.LOBBY, RemotePhase.PLAYING)) {
                     mutableState.update { it.copy(error = "Connexion perdue. Reconnexion en cours…") }
+                    // Sans reconnexion dans le délai, la partie s'arrête.
+                    if (reconnectJob?.isActive != true) reconnectJob = launch {
+                        delay(RECONNECT_TIMEOUT_MS)
+                        if (game === current) {
+                            current.connectionLost()
+                            publish()
+                        }
+                    }
+                }
+            }
+        }
+        server.onReconnected = {
+            viewModelScope.launch {
+                if (reconnectJob?.isActive == true) {
+                    reconnectJob?.cancel()
+                    // Les messages manqués pendant la coupure ne reviendront pas : on relance le délai.
+                    watchdog.heard()
+                    publish()
                 }
             }
         }
@@ -134,6 +164,9 @@ class RemoteBattleViewModel(application: Application) : AndroidViewModel(applica
         game?.let { send(it.leave()) }
         game = null
         nextJob?.cancel()
+        watchdogJob?.cancel()
+        reconnectJob?.cancel()
+        watchdog.heard()
         connectJob?.cancel()
         server.disconnect()
         mutableState.update { RemoteUiState(userName = it.userName, roomName = it.roomName, questionType = it.questionType, grade = it.grade) }
@@ -141,12 +174,27 @@ class RemoteBattleViewModel(application: Application) : AndroidViewModel(applica
 
     private fun enter(newGame: RemoteGame, room: String) {
         game = newGame
+        watchdog.heard()
         mutableState.update { it.copy(step = RemoteStep.IN_GAME, busy = false, room = room, game = newGame.view) }
+        watchdogJob?.cancel()
+        watchdogJob = viewModelScope.launch {
+            while (true) {
+                delay(WATCHDOG_TICK_MS)
+                val current = game ?: break
+                watchdog.update(current.waitingForOpponent, SystemClock.elapsedRealtime())
+                if (watchdog.expired(SystemClock.elapsedRealtime())) {
+                    send(current.opponentTimedOut())
+                    watchdog.heard()
+                    publish()
+                }
+            }
+        }
     }
 
     private fun receive(text: String) {
         val current = game ?: return
         val received = ProtocolCodec.decode(text) ?: return
+        if (current.isFromOpponent(received.message)) watchdog.heard()
         send(current.onMessage(received.message))
         publish()
     }
@@ -158,7 +206,9 @@ class RemoteBattleViewModel(application: Application) : AndroidViewModel(applica
 
     private fun publish() {
         val current = game ?: return
+        watchdog.update(current.waitingForOpponent, SystemClock.elapsedRealtime())
         mutableState.update { it.copy(game = current.view, error = null) }
+        saveResult(current)
         // Le host laisse le temps de voir la correction avant la question suivante.
         if (current is HostGame && current.awaitingNext && nextJob?.isActive != true) {
             nextJob = viewModelScope.launch {
@@ -171,9 +221,25 @@ class RemoteBattleViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    /** Une partie terminée compte dans la progression, comme un quiz solo. */
+    private fun saveResult(current: RemoteGame) {
+        if (savedGame === current) return
+        val result = current.result(System.currentTimeMillis()) ?: return
+        savedGame = current
+        viewModelScope.launch {
+            val saved = try {
+                results.save(result)
+                true
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { false }
+            if (game === current) mutableState.update { it.copy(resultSaved = saved) }
+        }
+    }
+
     override fun onCleared() = close()
 
     private companion object {
         const val CORRECTION_DELAY_MS = 2_500L
+        const val WATCHDOG_TICK_MS = 1_000L
     }
 }

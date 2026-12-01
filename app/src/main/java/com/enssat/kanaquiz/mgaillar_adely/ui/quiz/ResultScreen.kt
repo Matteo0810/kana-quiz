@@ -21,7 +21,8 @@ fun ResultScreen(state: QuizUiState, results: List<QuizResult>, onReplay: () -> 
         SectionCard {
             Text("${session.score} / ${session.quiz.questions.size}", style = MaterialTheme.typography.displayLarge)
             Text(if (session.score >= 8) "Bien joué, continue comme ça." else "Chaque essai te fait avancer.")
-            Text("${session.quiz.params.characterType.label()} · Grade ${grade.grade.gradeLabel()}", style = MaterialTheme.typography.titleLarge)
+            Text("${session.quiz.params.characterType.label()} · Grade ${grade.validatedGrade}", style = MaterialTheme.typography.titleLarge)
+            Text("Note au grade ${grade.noteLevel} : ${grade.note.noteLabel()} / 10")
             if (state.saved) Text("Résultat enregistré", color = MaterialTheme.colorScheme.primary)
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

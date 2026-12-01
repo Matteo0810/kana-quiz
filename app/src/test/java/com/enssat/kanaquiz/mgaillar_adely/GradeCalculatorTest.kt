@@ -28,7 +28,7 @@ class GradeCalculatorTest {
 
     @Test fun belowThresholdDoesNotValidateALevel() {
         assertEquals(0, grade(listOf(result(1, score = 4))).validatedGrade)
-        assertEquals(1.0 / 6, grade(listOf(result(1, score = 4))).grade, 0.0001)
+        assertEquals(1.0 / 3, grade(listOf(result(1, score = 4))).grade, 0.0001) // min(4/8, 1/3)
         assertEquals(0, grade((1..3).map { result(it, score = 7) }).validatedGrade)
         assertEquals(7.0 / 8, grade((1..3).map { result(it, score = 7) }).grade, 0.0001)
     }
@@ -38,6 +38,39 @@ class GradeCalculatorTest {
         assertEquals(2.0 / 3, grade((1..2).map { result(it) }).grade, 0.0001)
         val validatedThenNext = (1..3).map { result(it) } + result(4, grade = 2, score = 8)
         assertEquals(1 + 1.0 / 3, grade(validatedThenNext).grade, 0.0001)
+    }
+
+    @Test fun aWorseQuizLowersTheGrade() {
+        val first = grade(listOf(result(1, score = 4))).grade
+        val afterBadQuiz = grade(listOf(result(1, score = 4), result(2, score = 1))).grade
+        assertTrue(afterBadQuiz < first)
+        assertEquals(2.5 / 8, afterBadQuiz, 0.0001)
+    }
+
+    @Test fun historyKeepsEachQuizScore() {
+        val history = GradeCalculator.history(listOf(result(1, score = 4), result(2, score = 9)), CharacterType.KANJI)
+        assertEquals(listOf(4, 9), history.map { it.score })
+    }
+
+    @Test fun noteIsTheAverageAtTheLevelToValidate() {
+        assertNull(grade(emptyList()).note)
+        val progress = grade(listOf(result(1, score = 4), result(2, score = 1)))
+        assertEquals(2.5, progress.note!!, 0.0001)
+        assertEquals(1, progress.noteLevel)
+        assertEquals(2, progress.noteQuizzes)
+    }
+
+    @Test fun noteStartsOverAfterValidatingALevel() {
+        val validated = (1..3).map { result(it, score = 9) }
+        assertNull(grade(validated).note) // aucun quiz encore au grade 2
+        assertEquals(2, grade(validated).noteLevel)
+        assertEquals(6.0, grade(validated + result(4, grade = 2, score = 6)).note!!, 0.0001)
+    }
+
+    @Test fun historyPointsCarryValidatedGradeAndNote() {
+        val history = GradeCalculator.history((1..3).map { result(it, score = 9) }, CharacterType.KANJI)
+        assertEquals(listOf(0, 0, 1), history.map { it.validated })
+        assertEquals(9.0, history[1].note!!, 0.0001)
     }
 
     @Test fun validationUsesTheAverageRatherThanIndividualScores() {
@@ -65,10 +98,10 @@ class GradeCalculatorTest {
         assertEquals(grade(history).grade, grade(history.reversed()).grade, 0.0001)
     }
 
-    @Test fun nextLevelAfterSixIsEight() {
-        val history = (1..3).map { result(it, grade = 6) } + result(4, grade = 8)
-        assertEquals(6 + 2.0 / 3, grade(history).grade, 0.0001)
-        assertEquals(8, grade(history).nextGrade)
+    @Test fun nextLevelAfterSixIsSeven() {
+        val history = (1..3).map { result(it, grade = 6) } + result(4, grade = 7)
+        assertEquals(6 + 1.0 / 3, grade(history).grade, 0.0001)
+        assertEquals(7, grade(history).nextGrade)
     }
 
     @Test fun highestLevelCanBeValidatedDirectlyAndIsCapped() {

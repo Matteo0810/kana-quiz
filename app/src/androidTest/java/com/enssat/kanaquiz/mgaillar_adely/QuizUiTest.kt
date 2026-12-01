@@ -15,15 +15,15 @@ class QuizUiTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun emptyProgressExplainsHowToStart() {
-        compose.setContent { MaterialTheme { ProgressChart(emptyList(), 8) } }
+        compose.setContent { MaterialTheme { ProgressChart(emptyList()) } }
         compose.onNodeWithTag("progress-empty").assertIsDisplayed()
         compose.onNodeWithTag("progress-chart").assertDoesNotExist()
     }
 
     @Test fun chartExposesItsFinalGrade() {
-        compose.setContent { MaterialTheme { ProgressChart(listOf(GradePoint("a", 1, 0.5)), 1) } }
+        compose.setContent { MaterialTheme { ProgressChart(listOf(GradePoint("a", 1, 0.5, score = 4, validated = 0, note = 4.0))) } }
         compose.onNodeWithTag("progress-chart").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Progression : 1 points, grade final 0,50").assertExists()
+        compose.onNodeWithContentDescription("Progression : 1 quiz, grade 0, note 4,0 / 10").assertExists()
     }
 
     @Test fun answeredQuestionShowsCorrectionAndLocksChoices() {

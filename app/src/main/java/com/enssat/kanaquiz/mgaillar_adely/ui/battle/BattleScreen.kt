@@ -75,7 +75,7 @@ fun BattleResultScreen(battle: BattleSession, loading: Boolean, onReplay: () -> 
                     Text("${session.score} / ${session.quiz.questions.size}", style = MaterialTheme.typography.headlineMedium)
                 }
             }
-            Text("Les battles ne comptent pas dans ta progression.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Les battles locaux ne comptent pas dans ta progression.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Button(onReplay, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text(if (loading) "Préparation…" else "Revanche") }
         TextButton(onHome, enabled = !loading) { Text("Revenir à l’accueil") }

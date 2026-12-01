@@ -169,4 +169,155 @@ class RemoteGameTest {
         assertEquals(2 to 3, client.view.myScore to client.view.opponentScore)
         assertEquals(RemoteOutcome.LOSE, client.view.outcome)
     }
+
+    @Test fun hostWaitsForTheClientOnlyUntilTheClientAnswered() {
+        val (host, _) = startedHost()
+        assertTrue(host.waitingForOpponent)
+        host.onMessage(SubmitAnswer(0, "water"))
+        assertFalse(host.waitingForOpponent) // c'est à l'hôte de répondre
+        host.pick("water")
+        assertFalse(host.waitingForOpponent) // question suivante envoyée par l'hôte lui-même
+    }
+
+    @Test fun clientWaitsForTheHostExceptWhenItIsItsTurn() {
+        val client = ClientGame("bob", 1)
+        assertTrue(client.waitingForOpponent)
+        client.onMessage(JoinAck("alice", 1))
+        client.onMessage(StartGame(3, 1))
+        client.onMessage(SendQuestion(RemoteQuestion(QUESTION_KIND_KANJI, listOf("water", "fire"), "水"), 0))
+        assertFalse(client.waitingForOpponent)
+        client.pick("fire")
+        assertTrue(client.waitingForOpponent)
+    }
+
+    @Test fun silentClientIsConsideredGone() {
+        val (host, _) = startedHost()
+        assertEquals(listOf(Leave), host.opponentTimedOut())
+        assertEquals(RemotePhase.OPPONENT_LEFT, host.view.phase)
+        assertTrue(host.view.opponentTimedOut)
+        assertEquals(RemoteOutcome.WIN, host.view.outcome)
+    }
+
+    @Test fun timeoutIsIgnoredWhenItIsOurTurn() {
+        val (host, _) = startedHost()
+        host.onMessage(SubmitAnswer(0, "water"))
+        assertTrue(host.opponentTimedOut().isEmpty())
+        assertEquals(RemotePhase.PLAYING, host.view.phase)
+    }
+
+    @Test fun silentClientInLobbyFreesTheRoomForAnotherPlayer() {
+        val host = HostGame("alice", 1, quiz)
+        host.onMessage(Join("bob", 1))
+        assertEquals(listOf(Leave), host.opponentTimedOut())
+        assertEquals(RemotePhase.LOBBY, host.view.phase)
+        assertNull(host.view.opponent)
+        assertFalse(host.waitingForOpponent)
+    }
+
+    @Test fun silentHostEndsTheGameForTheClient() {
+        val client = ClientGame("bob", 1)
+        assertEquals(listOf(Leave), client.opponentTimedOut())
+        assertEquals(RemotePhase.OPPONENT_LEFT, client.view.phase)
+        assertNull(client.view.outcome) // aucune question jouée : partie annulée
+    }
+
+    @Test fun lostConnectionStopsTheGameWithoutWinner() {
+        val (host, _) = startedHost()
+        host.connectionLost()
+        assertEquals(RemotePhase.CONNECTION_LOST, host.view.phase)
+        assertNull(host.view.outcome)
+        assertTrue(host.leave().isEmpty())
+        assertFalse(host.waitingForOpponent)
+    }
+
+    @Test fun echoesAreNotTakenForOpponentActivity() {
+        val (host, _) = startedHost()
+        assertFalse(host.isFromOpponent(EndQuestion(0, "water", 0, 0)))
+        assertTrue(host.isFromOpponent(SubmitAnswer(0, "water")))
+        val client = ClientGame("bob", 1)
+        assertFalse(client.isFromOpponent(SubmitAnswer(0, "water")))
+        assertTrue(client.isFromOpponent(EndQuestion(0, "water", 0, 0)))
+    }
+
+    @Test fun watchdogExpiresOnlyAfterTimeoutOfSilentWaiting() {
+        val watchdog = OpponentWatchdog(timeoutMs = 100)
+        watchdog.update(waiting = false, now = 0)
+        assertFalse(watchdog.expired(1_000))
+        watchdog.update(waiting = true, now = 1_000)
+        watchdog.update(waiting = true, now = 1_050) // l'attente garde son point de départ
+        assertFalse(watchdog.expired(1_099))
+        assertTrue(watchdog.expired(1_100))
+        watchdog.heard()
+        watchdog.update(waiting = true, now = 1_100)
+        assertFalse(watchdog.expired(1_150))
+        watchdog.update(waiting = false, now = 1_300)
+        assertFalse(watchdog.expired(5_000))
+    }
+
+    @Test fun hostRecordsEachPlayerResultPerQuestion() {
+        val (host, _) = startedHost()
+        assertEquals(listOf<Boolean?>(null, null, null), host.view.myResults)
+        host.onMessage(SubmitAnswer(0, "fire"))
+        host.pick("water")
+        assertEquals(listOf(true, null, null), host.view.myResults)
+        assertEquals(listOf(false, null, null), host.view.opponentResults)
+    }
+
+    @Test fun clientDeducesResultsFromScoreChanges() {
+        val client = ClientGame("bob", 1)
+        client.onMessage(JoinAck("alice", 1))
+        client.onMessage(StartGame(3, 1))
+        assertEquals(3, client.view.myResults.size)
+        val question = RemoteQuestion(QUESTION_KIND_KANJI, listOf("water", "fire"), "水")
+        client.onMessage(SendQuestion(question, 0))
+        client.onMessage(EndQuestion(0, "water", scoreHost = 1, scoreClient = 1)) // les deux justes
+        client.onMessage(SendQuestion(question, 1))
+        client.onMessage(EndQuestion(1, "water", scoreHost = 1, scoreClient = 2)) // seul le client juste
+        assertEquals(listOf(true, true, null), client.view.myResults)
+        assertEquals(listOf(true, false, null), client.view.opponentResults)
+    }
+
+    @Test fun onlyFinishedGamesProduceAProgressResult() {
+        val (host, _) = startedHost()
+        assertNull(host.result(0))
+        repeat(3) {
+            host.onMessage(SubmitAnswer(it, "fire"))
+            host.pick("water")
+            host.next()
+        }
+        assertEquals(RemotePhase.FINISHED, host.view.phase)
+        val result = host.result(42)!!
+        assertEquals(CharacterType.KANJI, result.characterType)
+        assertEquals(QuestionType.CHARACTER_TO_MEANING, result.questionType)
+        assertEquals(2, result.quizGrade)
+        assertEquals(10, result.score) // 3/3 ramené sur 10
+        assertFalse(result.withHelp)
+    }
+
+    @Test fun interruptedGamesDoNotCount() {
+        val (host, _) = startedHost()
+        host.onMessage(Leave)
+        assertNull(host.result(0))
+    }
+
+    @Test fun clientResultUsesTheHostGradeAndQuestionKind() {
+        val client = ClientGame("bob", 1)
+        client.onMessage(JoinAck("alice", 4))
+        client.onMessage(StartGame(10, 4))
+        client.onMessage(SendQuestion(RemoteQuestion(QUESTION_KIND_WORD, listOf("水", "火"), "water"), 0))
+        client.onMessage(EndGame("bob", scoreHost = 3, scoreClient = 7))
+        val result = client.result(0)!!
+        assertEquals(4, result.quizGrade)
+        assertEquals(QuestionType.MEANING_TO_CHARACTER, result.questionType)
+        assertEquals(7, result.score)
+    }
+
+    @Test fun invalidGradeFromAnotherAppIsNotSaved() {
+        val client = ClientGame("bob", 1)
+        client.onMessage(JoinAck("alice", 9))
+        client.onMessage(StartGame(10, 9))
+        client.onMessage(SendQuestion(RemoteQuestion(QUESTION_KIND_KANJI, listOf("water"), "水"), 0))
+        client.onMessage(EndGame("alice", 5, 5))
+        assertNull(client.result(0))
+    }
 }

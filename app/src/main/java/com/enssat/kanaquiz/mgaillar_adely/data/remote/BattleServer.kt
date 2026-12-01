@@ -35,6 +35,7 @@ class BattleServer(private val baseUrl: String) {
     /** Appelé sur un thread du socket avec le `text` de chaque message reçu. */
     var onMessage: (String) -> Unit = {}
     var onConnectionLost: () -> Unit = {}
+    var onReconnected: () -> Unit = {}
 
     suspend fun login(clientId: String, clientSecret: String): String = withContext(Dispatchers.IO) {
         val connection = URL(baseUrl.trimEnd('/') + "/auth/login").openConnection() as HttpURLConnection
@@ -72,6 +73,7 @@ class BattleServer(private val baseUrl: String) {
         }
         created.io().on(Manager.EVENT_RECONNECT) {
             signedIn?.let { (user, room) -> created.emit("updateSocketId", JSONObject().put("user", user).put("room", room)) }
+            onReconnected()
         }
         suspendCancellableCoroutine { continuation ->
             created.once(Socket.EVENT_CONNECT) { if (continuation.isActive) continuation.resume(Unit) }

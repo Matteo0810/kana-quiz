@@ -3,7 +3,7 @@ package com.enssat.kanaquiz.mgaillar_adely.business.quiz
 const val QUESTION_COUNT = 10
 const val CHOICE_COUNT = 4
 
-val KANJI_GRADES = listOf(1, 2, 3, 4, 5, 6, 8)
+val KANJI_GRADES = listOf(1, 2, 3, 4, 5, 6, 7, 8)
 
 enum class CharacterType { HIRAGANA, KATAKANA, KANJI }
 

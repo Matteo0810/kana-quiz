@@ -29,6 +29,9 @@ fun QuestionType.label() = when (this) {
 
 fun Double.gradeLabel(): String = String.format(Locale.FRANCE, "%.2f", this)
 
+/** Note sur 10 avec une décimale, « – » s'il n'y a pas encore de note. */
+fun Double?.noteLabel(): String = this?.let { String.format(Locale.FRANCE, "%.1f", it) } ?: "–"
+
 @Composable
 fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
@@ -58,21 +61,25 @@ fun SettingSwitch(title: String, description: String, checked: Boolean, onChange
 }
 
 @Composable
-fun AnswerIndicators(session: QuizSession) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        session.quiz.questions.forEachIndexed { index, question ->
-            val answer = session.answers.getOrNull(index)
-            val correct = answer == question.correctIndex
-            val label = if (answer == null) "En attente" else if (correct) "Correcte" else "Incorrecte"
+fun AnswerIndicators(session: QuizSession) = AnswerIndicators(
+    session.quiz.questions.mapIndexed { index, question -> session.answers.getOrNull(index)?.let { it == question.correctIndex } }
+)
+
+/** Une pastille par question : `true` juste, `false` fausse, `null` pas encore jouée. */
+@Composable
+fun AnswerIndicators(results: List<Boolean?>, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        results.forEachIndexed { index, correct ->
+            val label = when (correct) { null -> "En attente"; true -> "Correcte"; false -> "Incorrecte" }
             Surface(
                 modifier = Modifier.weight(1f).height(32.dp).semantics { contentDescription = "Question ${index + 1} : $label" },
                 shape = RoundedCornerShape(8.dp),
-                color = when { answer == null -> MaterialTheme.colorScheme.surfaceContainerHighest
-                    correct -> MaterialTheme.colorScheme.primaryContainer
-                    else -> MaterialTheme.colorScheme.errorContainer }
+                color = when (correct) { null -> MaterialTheme.colorScheme.surfaceContainerHighest
+                    true -> MaterialTheme.colorScheme.primaryContainer
+                    false -> MaterialTheme.colorScheme.errorContainer }
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(if (answer == null) "${index + 1}" else if (correct) "✓" else "×")
+                    Text(when (correct) { null -> "${index + 1}"; true -> "✓"; false -> "×" })
                 }
             }
         }

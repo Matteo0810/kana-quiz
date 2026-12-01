@@ -24,7 +24,8 @@ fun HomeScreen(results: List<QuizResult>, onQuiz: () -> Unit, onBattle: () -> Un
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(type.label())
                     TextButton({ onProgress(type) }, contentPadding = PaddingValues(0.dp)) {
-                        Text("Grade ${GradeCalculator.calculate(results, type).grade.gradeLabel()}")
+                        val progress = GradeCalculator.calculate(results, type)
+                        Text("Grade ${progress.validatedGrade} · ${progress.note.noteLabel()}/10")
                     }
                 }
             }
