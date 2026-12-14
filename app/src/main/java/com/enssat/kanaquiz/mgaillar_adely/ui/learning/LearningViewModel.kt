@@ -4,6 +4,7 @@ package com.enssat.kanaquiz.mgaillar_adely.ui.learning
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.enssat.kanaquiz.mgaillar_adely.business.quiz.CharacterType
 import com.enssat.kanaquiz.mgaillar_adely.data.Kana
 import com.enssat.kanaquiz.mgaillar_adely.data.KanaRepository
 import com.enssat.kanaquiz.mgaillar_adely.data.Kanji

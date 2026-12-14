@@ -11,10 +11,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.enssat.kanaquiz.mgaillar_adely.business.battle.*
 import com.enssat.kanaquiz.mgaillar_adely.business.quiz.QuizSession
 import com.enssat.kanaquiz.mgaillar_adely.ui.components.*
+import com.enssat.kanaquiz.mgaillar_adely.ui.theme.japanese
 
 fun playerName(player: Int) = "Joueur ${player + 1}"
 
@@ -40,7 +42,8 @@ private fun PlayerPanel(player: Int, session: QuizSession, onAnswer: (Int, Int) 
             Text("Question ${session.index + 1} / ${session.quiz.questions.size}")
         }
         AnswerIndicators(session)
-        Text(question.prompt, Modifier.fillMaxWidth(), fontSize = if (question.prompt.length <= 3) 48.sp else 24.sp, textAlign = TextAlign.Center)
+        Text(question.prompt, Modifier.fillMaxWidth(), fontSize = if (question.prompt.length <= 3) 48.sp else 24.sp, textAlign = TextAlign.Center,
+            lineHeight = 1.2.em, style = LocalTextStyle.current.japanese())
         question.help?.let { Text("Indice : $it", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
         question.choices.indices.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -52,7 +55,7 @@ private fun PlayerPanel(player: Int, session: QuizSession, onAnswer: (Int, Int) 
         when {
             session.complete -> Text("Terminé ! En attente de l’adversaire…", Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            session.answered -> Button({ onNext(player) }, Modifier.fillMaxWidth().testTag("p${player + 1}-next")) { Text("Question suivante") }
+            session.answered -> RailButton({ onNext(player) }, Modifier.fillMaxWidth().testTag("p${player + 1}-next")) { Text("Question suivante") }
         }
     }
 }
@@ -77,7 +80,7 @@ fun BattleResultScreen(battle: BattleSession, loading: Boolean, onReplay: () -> 
             }
             Text("Les battles locaux ne comptent pas dans ta progression.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Button(onReplay, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text(if (loading) "Préparation…" else "Revanche") }
+        RailButton(onReplay, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text(if (loading) "Préparation…" else "Revanche") }
         TextButton(onHome, enabled = !loading) { Text("Revenir à l’accueil") }
     }
 }

@@ -1,15 +1,19 @@
 package com.enssat.kanaquiz.mgaillar_adely.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.enssat.kanaquiz.mgaillar_adely.business.quiz.CharacterType
 import com.enssat.kanaquiz.mgaillar_adely.ui.battle.*
+import com.enssat.kanaquiz.mgaillar_adely.ui.components.lineColor
 import com.enssat.kanaquiz.mgaillar_adely.ui.home.HomeScreen
 import com.enssat.kanaquiz.mgaillar_adely.ui.learning.LearningScreen
 import com.enssat.kanaquiz.mgaillar_adely.ui.progress.ProgressScreen
@@ -24,13 +28,19 @@ fun KanaQuizApp(model: QuizViewModel = viewModel()) {
     BackHandler(enabled = state.page != Page.HOME) { model.back() }
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("KanaQuiz") }, navigationIcon = {
-                if (state.page != Page.HOME) {
-                    IconButton(onClick = model::back, enabled = !state.loading && !state.saving) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+            Column {
+                TopAppBar(title = { Text("KanaQuiz") }, navigationIcon = {
+                    if (state.page != Page.HOME) {
+                        IconButton(onClick = model::back, enabled = !state.loading && !state.saving) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                        }
                     }
+                })
+                // Les trois lignes du réseau, rappelées sur chaque écran.
+                Row(Modifier.fillMaxWidth().height(4.dp)) {
+                    CharacterType.entries.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(it.lineColor())) }
                 }
-            })
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

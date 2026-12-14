@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.enssat.kanaquiz.mgaillar_adely.ui.components.*
+import com.enssat.kanaquiz.mgaillar_adely.ui.theme.japanese
 
 @Composable
 fun QuizScreen(state: QuizUiState, onAnswer: (Int) -> Unit, onNext: () -> Unit, onSpeak: () -> Unit) {
@@ -19,20 +20,19 @@ fun QuizScreen(state: QuizUiState, onAnswer: (Int) -> Unit, onNext: () -> Unit, 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text("Question ${session.index + 1} / ${session.quiz.questions.size}", style = MaterialTheme.typography.titleLarge)
         AnswerIndicators(session)
-        SectionCard {
-            Text(session.quiz.params.questionType.label(), color = MaterialTheme.colorScheme.primary)
-            Text(question.prompt, modifier = Modifier.fillMaxWidth(), fontSize = if (question.prompt.length <= 3) 72.sp else 32.sp, textAlign = TextAlign.Center)
-            question.help?.let { Text("Indice : $it", style = MaterialTheme.typography.bodyLarge) }
+        StationSign(session.quiz.params.characterType, question.prompt, session.quiz.params.questionType.label(),
+            characterSize = if (question.prompt.length <= 3) 72.sp else 32.sp) {
+            question.help?.let { Text("Indice : $it", style = MaterialTheme.typography.bodyLarge.japanese(), textAlign = TextAlign.Center) }
             val speech = if (session.answered) question.speechAfterAnswer else question.speechBeforeAnswer
-            if (speech != null) TextButton(onSpeak) { Text("Écouter") }
+            if (speech != null) TextButton(onSpeak, colors = ButtonDefaults.textButtonColors(contentColor = session.quiz.params.characterType.signColor)) { Text("Écouter") }
         }
         question.choices.indices.forEach { index ->
             AnswerButton(session, index, onAnswer, Modifier.fillMaxWidth().testTag("answer-$index"))
         }
         if (session.answered) {
-            Text(if (session.answers[session.index] == question.correctIndex) "Bonne réponse !" else "Bonne réponse : ${question.choices[question.correctIndex]}", style = MaterialTheme.typography.titleMedium)
+            Text(if (session.answers[session.index] == question.correctIndex) "Bonne réponse !" else "Bonne réponse : ${question.choices[question.correctIndex]}", style = MaterialTheme.typography.titleMedium.japanese())
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onNext, enabled = !state.saving, modifier = Modifier.fillMaxWidth()) {
+            RailButton(onNext, enabled = !state.saving, modifier = Modifier.fillMaxWidth()) {
                 Text(if (state.saving) "Enregistrement…" else if (session.complete) "Voir mon résultat" else "Question suivante")
             }
         }

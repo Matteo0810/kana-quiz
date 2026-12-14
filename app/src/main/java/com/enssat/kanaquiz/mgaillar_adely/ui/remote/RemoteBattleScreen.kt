@@ -10,12 +10,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.enssat.kanaquiz.mgaillar_adely.business.quiz.KANJI_GRADES
 import com.enssat.kanaquiz.mgaillar_adely.business.remote.*
 import com.enssat.kanaquiz.mgaillar_adely.ui.components.*
+import com.enssat.kanaquiz.mgaillar_adely.ui.theme.LocalRailColors
+import com.enssat.kanaquiz.mgaillar_adely.ui.theme.japanese
 
 @Composable
 fun RemoteBattleScreen(onExit: () -> Unit, model: RemoteBattleViewModel = viewModel()) {
@@ -35,7 +38,7 @@ fun RemoteBattleScreen(onExit: () -> Unit, model: RemoteBattleViewModel = viewMo
             RemoteStep.CONNECTION_FAILED -> {
                 Text("Battle en ligne", style = MaterialTheme.typography.headlineMedium)
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(model::connect, Modifier.fillMaxWidth()) { Text("Réessayer") }
+                RailButton(model::connect, Modifier.fillMaxWidth()) { Text("Réessayer") }
             }
             RemoteStep.MENU -> RemoteMenu(state, model)
             RemoteStep.IN_GAME -> state.game?.let { RemoteGameContent(it, state, model::pick, onExit) }
@@ -64,7 +67,7 @@ private fun ColumnScope.RemoteMenu(state: RemoteUiState, model: RemoteBattleView
                 FilterChip(state.questionType == type, { model.setQuestionType(type) }, label = { Text(type.label()) })
             }
         }
-        Button(model::host, enabled = !state.busy && state.userName.isNotBlank() && state.roomName.isNotBlank(),
+        RailButton(model::host, enabled = !state.busy && state.userName.isNotBlank() && state.roomName.isNotBlank(),
             modifier = Modifier.fillMaxWidth()) { Text("Créer et attendre un adversaire") }
     }
     SectionCard {
@@ -74,7 +77,7 @@ private fun ColumnScope.RemoteMenu(state: RemoteUiState, model: RemoteBattleView
         }
         if (state.rooms.isEmpty()) Text("Aucune room disponible.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.rooms.forEach { room ->
-            OutlinedButton({ model.join(room) }, enabled = !state.busy && state.userName.isNotBlank(),
+            RailOutlinedButton({ model.join(room) }, enabled = !state.busy && state.userName.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()) { Text(room) }
         }
     }
@@ -95,7 +98,7 @@ private fun ColumnScope.RemoteGameContent(game: RemoteView, state: RemoteUiState
                     else -> "Connexion à l’hôte…"
                 })
             }
-            OutlinedButton(onExit, Modifier.fillMaxWidth()) { Text("Quitter") }
+            RailOutlinedButton(onExit, Modifier.fillMaxWidth()) { Text("Quitter") }
         }
         RemotePhase.PLAYING -> RemoteQuestionPanel(game, onPick)
         RemotePhase.FINISHED, RemotePhase.OPPONENT_LEFT, RemotePhase.CONNECTION_LOST -> {
@@ -121,7 +124,7 @@ private fun ColumnScope.RemoteGameContent(game: RemoteView, state: RemoteUiState
                     else -> "Enregistrement…"
                 }, color = if (state.resultSaved == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Button(onExit, Modifier.fillMaxWidth()) { Text("Revenir à l’accueil") }
+            RailButton(onExit, Modifier.fillMaxWidth()) { Text("Revenir à l’accueil") }
         }
     }
 }
@@ -160,13 +163,14 @@ private fun RemoteQuestionPanel(game: RemoteView, onPick: (String) -> Unit) {
     }
     SectionCard {
         Text(if (question.kind == QUESTION_KIND_WORD) "Sens → kanji" else "Kanji → sens", color = MaterialTheme.colorScheme.primary)
-        Text(question.enonce, Modifier.fillMaxWidth(), fontSize = if (question.enonce.length <= 3) 72.sp else 32.sp, textAlign = TextAlign.Center)
+        Text(question.enonce, Modifier.fillMaxWidth(), fontSize = if (question.enonce.length <= 3) 72.sp else 32.sp, textAlign = TextAlign.Center,
+            lineHeight = 1.2.em, style = LocalTextStyle.current.japanese())
     }
     question.answers.forEachIndexed { index, answer ->
         val isCorrect = game.correct == answer
         val isWrong = game.picked == answer && game.correct != null && !isCorrect
         val color = when {
-            isCorrect -> MaterialTheme.colorScheme.primaryContainer
+            isCorrect -> LocalRailColors.current.correctContainer
             isWrong -> MaterialTheme.colorScheme.errorContainer
             game.picked == answer -> MaterialTheme.colorScheme.secondaryContainer
             else -> MaterialTheme.colorScheme.surfaceContainer
@@ -174,9 +178,10 @@ private fun RemoteQuestionPanel(game: RemoteView, onPick: (String) -> Unit) {
         OutlinedButton(
             onClick = { onPick(answer) }, enabled = game.picked == null && game.correct == null,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("remote-answer-$index"),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = color,
+            shape = MaterialTheme.shapes.small,
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = color, contentColor = MaterialTheme.colorScheme.onSurface,
                 disabledContainerColor = color, disabledContentColor = MaterialTheme.colorScheme.onSurface),
-        ) { Text(answer + if (isCorrect) "  ✓" else if (isWrong) "  ×" else "", style = MaterialTheme.typography.titleMedium) }
+        ) { Text(answer + if (isCorrect) "  ✓" else if (isWrong) "  ×" else "", style = MaterialTheme.typography.titleMedium.japanese()) }
     }
     Text(when {
         game.correct != null -> if (game.picked == game.correct) "Bonne réponse !" else "Bonne réponse : ${game.correct}"

@@ -13,6 +13,12 @@ Projet réalisé à l'ENSSAT par Matteo Gaillard et Alan Dely.
 - Battle à deux sur le même téléphone (TP3)
 - Battle en ligne entre deux téléphones, compatible avec les autres groupes (TP3)
 
+## Interface
+
+L'app est présentée comme un réseau ferré japonais. Chaque type de caractères est une ligne : H pour les hiragana, K pour les katakana, J pour les kanji. Un caractère s'affiche sur un panneau de gare, avec ses voisins dans la bande de couleur. Les grades sont des stations, les questions d'un quiz des arrêts, et le résultat un ticket poinçonné.
+
+Les couleurs sont fixes : les couleurs dynamiques d'Android remplaceraient celles des lignes. La police [Barlow](https://github.com/jpt/barlow) est distribuée sous licence SIL Open Font License 1.1, incluse dans `app/src/main/assets/licenses/`.
+
 ## Technique
 
 Kotlin, Jetpack Compose, Room, Android TextToSpeech. Android 7.0 minimum.
