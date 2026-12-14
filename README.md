@@ -19,7 +19,7 @@ Projet réalisé à l'ENSSAT par Matteo Gaillard et Alan Dely.
 
 ## Interface
 
-L'app est présentée comme un réseau ferré japonais. Chaque type de caractères est une ligne : H pour les hiragana, K pour les katakana, J pour les kanji. Un caractère s'affiche sur un panneau de gare, avec ses voisins dans la bande de couleur. Les grades sont des stations, les questions d'un quiz des arrêts, et le résultat un ticket poinçonné.
+L'app est présentée comme un réseau ferré japonais. Chaque type de caractères est une ligne : H pour les hiragana, K pour les katakana, J pour les kanji. Un caractère s'affiche sur un panneau de gare, avec ses voisins dans la bande de couleur. Les grades sont des stations : sur l'accueil, la pointe du train marque l'avancement vers le grade suivant. Les kana n'ont qu'un grade, les kanji en ont huit. Les questions d'un quiz sont des arrêts, et le résultat un ticket poinçonné.
 
 Les couleurs sont fixes : les couleurs dynamiques d'Android remplaceraient celles des lignes. La police [Barlow](https://github.com/jpt/barlow) est distribuée sous licence SIL Open Font License 1.1, incluse dans `app/src/main/assets/licenses/`.
 
@@ -44,7 +44,7 @@ Un niveau est validé avec au moins 3 quiz de ce niveau et une moyenne d'au moin
 La partie entière du grade est le plus haut niveau validé. La partie décimale indique l'avancement vers le niveau suivant :
 
 ```
-fraction = min(n / 3, 1) × min(moyenne / 8, 1)
+fraction = min(moyenne / 8, n / 3, 1)
 grade    = validé + fraction × (suivant − validé)
 ```
 
@@ -70,7 +70,9 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-`SeedFakeResultsTest` ajoute des résultats factices en base et `CleanFakeResultsTest` les retire. Le détail est dans [TP2_IMPLEMENTATION.md](TP2_IMPLEMENTATION.md).
+`connectedDebugAndroidTest` désinstalle l'application à la fin : l'historique des quiz de l'appareil est perdu.
+
+`SeedFakeResultsTest` ajoute des résultats factices en base et `CleanFakeResultsTest` les retire.
 
 ## Battle en ligne
 
@@ -80,7 +82,7 @@ Le mode suit le protocole commun de la promo : [WEBSOCKET_PROTOCOL_v3.md](../TP-
 - Le client rejoint la room, affiche les questions et envoie ses réponses.
 - Une question vaut 1 point par joueur, sans bonus de rapidité. Seule la première réponse compte.
 - Si l'adversaire quitte en cours de partie, l'autre gagne.
-- Les résultats ne sont pas enregistrés.
+- Le résultat d'une partie terminée est enregistré dans la progression, comme un quiz solo. Une partie interrompue ne compte pas.
 
 ### Configuration : fichier `.env`
 

@@ -18,6 +18,14 @@ Ce document a été rédigé avec l’aide de Codex. L’historique Git ne suffi
 - **Battle locale** — deux joueurs répondent au même quiz sur un téléphone, avec un score individuel.
 - **Battle en ligne** — deux joueurs se rejoignent dans un salon. L’hôte génère le quiz de kanji, corrige les réponses et transmet les scores. Les résultats des parties terminées sont enregistrés localement. Le mode utilise le protocole v3 commun à la promotion.
 
+## Interface
+
+L’application reprend la signalétique des trains japonais. Chaque famille de caractères est une ligne de couleur, chaque caractère un panneau de gare avec ses voisins, chaque grade une station. Les dix questions d’un quiz sont des arrêts et le résultat un ticket poinçonné.
+
+Ce choix a un intérêt pédagogique : un panneau de gare associe déjà un nom japonais à sa lecture. Pendant un quiz, les caractères voisins sont masqués, car ils aideraient à deviner la réponse. Les bonnes et mauvaises réponses sont signalées par un symbole en plus de la couleur.
+
+Les couleurs dynamiques d’Android sont désactivées pour garder celles des lignes. Les composants communs sont dans `ui/components/RailComponents.kt` et le thème clair ou sombre dans `ui/theme/`.
+
 ## Architecture et choix techniques
 
 | Partie | Responsabilité |
