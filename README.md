@@ -4,6 +4,10 @@ Application Android pour apprendre les hiragana, les katakana et les kanji.
 
 Projet réalisé à l'ENSSAT par Matteo Gaillard et Alan Dely.
 
+## Documentation
+
+[Documentation du projet](documentation.md)
+
 ## Fonctionnalités
 
 - Fiches des caractères avec lecture à voix haute
