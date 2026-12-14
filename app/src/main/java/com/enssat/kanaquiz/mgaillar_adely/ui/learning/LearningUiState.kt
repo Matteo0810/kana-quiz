@@ -1,11 +1,7 @@
 
 package com.enssat.kanaquiz.mgaillar_adely.ui.learning
 
-enum class CharacterType {
-    HIRAGANA,
-    KATAKANA,
-    KANJI
-}
+import com.enssat.kanaquiz.mgaillar_adely.business.quiz.CharacterType
 
 data class LearningCharacter(
     val character: String,
@@ -27,6 +23,12 @@ data class LearningUiState(
 
     val currentCharacter: LearningCharacter?
         get() = filteredCharacters.getOrNull(currentIndex)
+
+    val previousNeighbor: LearningCharacter?
+        get() = filteredCharacters.getOrNull(currentIndex - 1)
+
+    val nextNeighbor: LearningCharacter?
+        get() = filteredCharacters.getOrNull(currentIndex + 1)
 
     val hasPrevious: Boolean
         get() = currentIndex > 0

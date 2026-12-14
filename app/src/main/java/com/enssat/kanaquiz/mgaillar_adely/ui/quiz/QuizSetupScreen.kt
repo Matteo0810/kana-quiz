@@ -46,7 +46,7 @@ fun QuizSetupScreen(state: QuizUiState, onParams: (QuizParams) -> Unit, onStart:
             }
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onStart, enabled = !state.loading, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        RailButton(onStart, enabled = !state.loading, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             if (state.loading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             else Text(if (battle) "Commencer le battle" else "Commencer le quiz")
         }
